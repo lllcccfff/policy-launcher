@@ -51,17 +51,14 @@ class AutoVLANativeAgent:
         self.frame_interval = 0.5
         self.video_conf = dict(bundle.config["model"]["video"])
         self.gen_conf = dict(bundle.config["inference"]["sample"])
-        self._frames: Dict[str, Deque[np.ndarray]] = {
-            logical: deque(maxlen=self.history_frames) for logical in self.camera_map
+        self._frames: Dict[str, Deque[tuple[float, np.ndarray]]] = {
+            logical: deque() for logical in self.camera_map
         }
-        self._last_frame_ts: Dict[str, float | None] = {logical: None for logical in self.camera_map}
         self._scene_token: str | None = None
 
     def reset(self) -> None:
         for frames in self._frames.values():
             frames.clear()
-        for key in self._last_frame_ts:
-            self._last_frame_ts[key] = None
         self._scene_token = None
 
     def _reset_for_scene(self, scene_token: str) -> None:
@@ -70,33 +67,29 @@ class AutoVLANativeAgent:
             self._scene_token = scene_token
 
     def _update_image_history(self, obs_img: Mapping[str, np.ndarray], timestamp: float) -> None:
+        history_start = timestamp - (self.history_frames - 1) * self.frame_interval
         for logical_name, env_name in self.camera_map.items():
             if env_name not in obs_img:
                 raise KeyError(f"AutoVLA requires camera {env_name!r}; got {sorted(obs_img)}")
-            frame = obs_img[env_name]
             frames = self._frames[logical_name]
-            last_ts = self._last_frame_ts[logical_name]
-            should_append = (
-                not frames
-                or self.frame_interval <= 0.0
-                or last_ts is None
-                or timestamp - last_ts >= self.frame_interval - 1e-6
-            )
-            if not frames:
-                for _ in range(self.history_frames):
-                    frames.append(frame.copy())
-                self._last_frame_ts[logical_name] = timestamp
-            elif should_append:
-                frames.append(frame.copy())
-                self._last_frame_ts[logical_name] = timestamp
+            frames.append((timestamp, obs_img[env_name].copy()))
+            # Keep the frame immediately before the earliest sampling time.
+            while len(frames) > 1 and frames[1][0] <= history_start + 1e-6:
+                frames.popleft()
 
     def _video_frames(self, logical_name: str) -> list[Image.Image]:
         frames = list(self._frames[logical_name])
         if not frames:
             raise RuntimeError(f"AutoVLA image history for {logical_name} is empty")
-        while len(frames) < self.history_frames:
-            frames.insert(0, frames[0])
-        return [_frame_to_pil(frame) for frame in frames[-self.history_frames:]]
+        current_time = frames[-1][0]
+        selected = []
+        index = 0
+        for offset in range(self.history_frames - 1, -1, -1):
+            target_time = current_time - offset * self.frame_interval
+            while index + 1 < len(frames) and frames[index + 1][0] <= target_time + 1e-6:
+                index += 1
+            selected.append(_frame_to_pil(frames[index][1]))
+        return selected
 
     def _build_messages(self, obs_info: Mapping[str, Any]) -> list[dict[str, Any]]:
         min_pixels = self.video_conf["min_pixels"]

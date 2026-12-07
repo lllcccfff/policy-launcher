@@ -93,9 +93,9 @@ def _world_vec_to_ego(obs_info: Dict[str, Any], key: str) -> np.ndarray:
 
 
 def _ego_status(obs_info: Dict[str, Any]) -> np.ndarray:
-    accel = _world_vec_to_ego(obs_info, "accelerate")
+    accel = _world_vec_to_ego(obs_info, "linear_acceleration")
     rotation_rate = np.asarray(obs_info["angular_velocity"], dtype=np.float32).reshape(3)
-    velocity = _world_vec_to_ego(obs_info, "linear_velocity")
+    velocity = np.asarray(obs_info["linear_velocity"], dtype=np.float32).reshape(3)
     steering = np.array([float(obs_info["ego_steer"])], dtype=np.float32)
     return np.concatenate([accel, rotation_rate, velocity, steering], axis=0).astype(np.float32)
 

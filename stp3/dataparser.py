@@ -140,15 +140,8 @@ def build_future_egomotion(history_lidar_to_world: Sequence[np.ndarray], device:
     return torch.stack(future_egomotions, dim=0).unsqueeze(0).to(device=device, dtype=torch.float32)
 
 
-def _longitudinal_velocity(obs_info: Dict[str, Any]) -> float:
-    ego_rot = np.asarray(obs_info["ego_rot"], dtype=np.float32).reshape(3)
-    linear_velocity = np.asarray(obs_info["linear_velocity"], dtype=np.float32).reshape(3)
-    ego_velocity = SCR.from_euler("XYZ", ego_rot).as_matrix().astype(np.float32).T @ linear_velocity
-    return float(ego_velocity[0])
-
-
 def sample_trajectories(cfg: Any, obs_info: Dict[str, Any], device: torch.device) -> torch.Tensor:
-    velocity = _longitudinal_velocity(obs_info)
+    velocity = float(obs_info["linear_velocity"][0])
     steering = float(obs_info["ego_steer"])
     kappa = 2.0 * steering / 2.588
     tangent = np.array([0.0, 1.0], dtype=np.float32)

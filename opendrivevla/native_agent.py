@@ -144,7 +144,7 @@ class OpenDriveVLANativeAgent:
         ego_rot = obs_info["ego_rot"]
         velocity = obs_info["linear_velocity"][:2] * HISTORY_INTERVAL_S
         r_world_ego = SCR.from_euler("XYZ", ego_rot).as_matrix()
-        can_bus_acceleration = (r_world_ego.T @ obs_info["accelerate"])[:2]
+        can_bus_acceleration = (r_world_ego.T @ obs_info["linear_acceleration"])[:2]
         angular_velocity = obs_info["angular_velocity"]
         history_samples = self._history_samples_lidar_xy(obs_info)
         history_points = history_samples[:HISTORY_POINTS]

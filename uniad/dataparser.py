@@ -28,7 +28,7 @@ def build_can_bus(info, r_world_ego):
     can_bus[3:7] = SCR.from_euler("XYZ", ego_rot).as_quat()[[3, 0, 1, 2]]
     can_bus[7:10] = r_world_ego.T @ info["linear_acceleration"]
     can_bus[10:13] = info["angular_velocity"]
-    can_bus[13:16] = r_world_ego.T @ info["linear_velocity"]
+    can_bus[13:16] = info["linear_velocity"]
 
     yaw = float(ego_rot[2])
     if yaw < 0:

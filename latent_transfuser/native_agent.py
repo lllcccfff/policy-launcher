@@ -48,7 +48,7 @@ class LatentTransFuserNativeAgent:
             self.reset()
             self._scene_token = scene_token
 
-    def predict_action(self, obs_img: Dict[str, Any], obs_info: Dict[str, Any]) -> Tuple[float, float]:
+    def predict_action(self, obs_img: Dict[str, Any], obs_info: Dict[str, Any]) -> Tuple[float, float, float]:
         self._reset_for_scene(str(obs_info["scene_token"]))
         raw_data = parse_latent_transfuser_obs(
             obs_img,
@@ -111,5 +111,4 @@ class LatentTransFuserNativeAgent:
             self.stuck_detector = 0
             self.forced_move = 0
 
-        throttle_brake = 0.0 if brake else float(throttle)
-        return steer, throttle_brake
+        return steer, throttle, float(brake)
